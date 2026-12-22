@@ -206,7 +206,7 @@ body.proj .many b{font-size:clamp(56px,10vw,128px)}
       <p class="st" id="nSt" role="status"></p>
       <form id="nForm" novalidate>
         <label id="nUrlL"><span data-i="nUrl">URL del script</span><input id="nUrl" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"></label>
-        <label><span data-i="nKey">Clave</span><input id="nKey" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+        <label><span data-i="nKey">Tu clave personal</span><input id="nKey" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
         <button class="bt" id="nGo" type="submit" data-i="nConnect">Conectar</button>
       </form>
       <div class="acts" id="nActs" hidden><button type="button" class="bt" id="nNow" data-i="nNow">Sincronizar ahora</button><button type="button" class="bt ghost" id="nOff">Desconectar</button></div>
@@ -219,21 +219,21 @@ body.proj .many b{font-size:clamp(56px,10vw,128px)}
 {
 const T={
 es:{app:'ZDZ006 · Sorteo',title:'Sorteo',sub:'Elige el rango, quita los números que no deben entrar y sortea.',full:'Pantalla completa',exitFull:'Salir',go:'Sortear',again:'Sortear otra vez',hint0:'Pulsa «Sortear» para sacar un número.',hintN:'Pulsa «Sortear» para sacar {n} números.',settings:'Ajustes',min:'Mínimo',max:'Máximo',per:'Números por tirada',rep:'Permitir que vuelva a salir un número ya sorteado',excl:'Números excluidos',exPh:'Ej.: 5, 12, 20-25',exLbl:'Números a excluir',add:'Añadir',clr:'Quitar todos',rm:'Quitar el',noEx:'Ninguno. Escríbelos arriba o tócalos en el tablero.',board:'Tablero',boardSub:'Toca un número para quitarlo del sorteo o volver a meterlo.',lgIn:'Entra',lgX:'Excluido',lgD:'Ya sorteado',big:'El rango tiene {n} números y el tablero se muestra hasta 1000. Usa el campo de excluidos.',res:'Resultados',undo:'Deshacer',copy:'Copiar',reset:'Empezar de nuevo',noRes:'Todavía no se ha sorteado ningún número.',note:'Se abre con un ejemplo (del 1 al 100, sin el 7, el 13 ni el 21). Cambia el rango y los excluidos a tu gusto; todo se guarda en este navegador y, si lo conectas, también en Drive.',inPlay:'números en juego',of:'de {t} · {x} excluidos · {d} sorteados',eMinMax:'El mínimo tiene que ser menor o igual que el máximo.',eNum:'Escribe un mínimo y un máximo.',eBig:'El rango es demasiado grande (hasta 100.000 números).',eEmpty:'No quedan números para sortear.',eFew:'Solo quedan {n} números en juego.',eParse:'No entiendo «{s}». Usa números o rangos como 20-25.',out:'Fuera del rango',copied:'Resultados copiados.',noCopy:'No se ha podido copiar.',undone:'Deshecho.',cleared:'Resultados borrados. Puedes deshacerlo.',drawn:'Ha salido',copyHead:'EKT · ZDZ006 Sorteo',copyRange:'Rango',copyEx:'Excluidos',copyNone:'ninguno',copyRes:'Resultado',ord:'.º',loc:'es-ES',
-nTitle:'Guardar en Drive',nUrl:'URL del script',nKey:'Clave',nConnect:'Conectar',nNow:'Sincronizar ahora',nOff:'Desconectar',nOffSure:'Hay {n} cambios sin subir. Pulsa otra vez para desconectar',
-nInfoOff:'Conecta este dispositivo una sola vez para que las tiradas y los ajustes se guarden en el Drive de EKT. La clave se queda solo en este dispositivo.',
+nTitle:'Guardar en Drive',nUrl:'URL del script',nKey:'Tu clave personal',nConnect:'Conectar',nNow:'Sincronizar ahora',nOff:'Desconectar',nOffSure:'Hay {n} cambios sin subir. Pulsa otra vez para desconectar',
+nInfoOff:'Conecta este dispositivo una sola vez para que las tiradas y los ajustes se guarden en el Drive de EKT. Cada persona tiene su clave: pídesela al Administrador. Se queda solo en este dispositivo.',
 nInfoOn:'Cada tirada se guarda primero en este dispositivo y después en Drive. Sin conexión puedes seguir sorteando: se sube solo cuando vuelva.',
 nInfoClaude:'El guardado en Drive funciona en la app publicada en GitHub, no en esta vista de Claude:',
 bOff:'Sin conectar',bOk:'En Drive',bSync:'Guardando…',bPend:'{n} sin subir',bClave:'Clave',bErr:'Sin conexión',
 sOk:'Todo guardado en Drive a las {h}.',sSync:'Guardando en Drive…',sPend:'{n} cambios pendientes de subir. Se reintenta solo.',sErr:'No se ha podido conectar con Drive. Se reintenta solo.',
-sClave:'La clave no es correcta. Escríbela otra vez.',sInst:'El script responde, pero falta ejecutar «instalar» en Apps Script.',sMala:'Drive ha rechazado {n} cambios.',eUrl:'La URL tiene que empezar por https://script.google.com/ y terminar en /exec.',eKey:'Escribe la clave.'},
+sClave:'La clave no es correcta o está dada de baja. Escríbela otra vez.',nWho:'Conectado como {u}.',sInst:'El script responde, pero falta ejecutar «instalar» en Apps Script.',sMala:'Drive ha rechazado {n} cambios.',eUrl:'La URL tiene que empezar por https://script.google.com/ y terminar en /exec.',eKey:'Escribe la clave.'},
 eu:{app:'ZDZ006 · Zozketa',title:'Zozketa',sub:'Aukeratu tartea, kendu sartu behar ez diren zenbakiak eta zozkatu.',full:'Pantaila osoa',exitFull:'Irten',go:'Zozkatu',again:'Berriro zozkatu',hint0:'Sakatu «Zozkatu» zenbaki bat ateratzeko.',hintN:'Sakatu «Zozkatu» {n} zenbaki ateratzeko.',settings:'Ezarpenak',min:'Txikiena',max:'Handiena',per:'Zenbaki kopurua txanda bakoitzeko',rep:'Utzi zozkatutako zenbaki bat berriro ateratzen',excl:'Kanpoan utzitako zenbakiak',exPh:'Adib.: 5, 12, 20-25',exLbl:'Kanpoan uzteko zenbakiak',add:'Gehitu',clr:'Guztiak kendu',rm:'Kendu',noEx:'Bat ere ez. Idatzi goian edo sakatu taulan.',board:'Taula',boardSub:'Sakatu zenbaki bat zozketatik kentzeko edo berriro sartzeko.',lgIn:'Sartzen da',lgX:'Kanpoan',lgD:'Zozkatua',big:'Tarteak {n} zenbaki ditu eta taula 1000 arte erakusten da. Erabili kanpoan uzteko eremua.',res:'Emaitzak',undo:'Desegin',copy:'Kopiatu',reset:'Berriro hasi',noRes:'Oraindik ez da zenbakirik zozkatu.',note:'Adibide batekin irekitzen da (1etik 100era, 7a, 13a eta 21a kanpoan). Aldatu tartea eta kanpokoak nahi bezala; dena nabigatzaile honetan gordetzen da eta, konektatzen baduzu, Driven ere bai.',inPlay:'zenbaki jokoan',of:'guztira {t} · {x} kanpoan · {d} zozkatuta',eMinMax:'Txikienak handiena baino txikiagoa edo berdina izan behar du.',eNum:'Idatzi txikiena eta handiena.',eBig:'Tartea handiegia da (gehienez 100.000 zenbaki).',eEmpty:'Ez da zozkatzeko zenbakirik geratzen.',eFew:'{n} zenbaki baino ez daude jokoan.',eParse:'Ez dut «{s}» ulertzen. Erabili zenbakiak edo 20-25 bezalako tarteak.',out:'Tartetik kanpo',copied:'Emaitzak kopiatuta.',noCopy:'Ezin izan da kopiatu.',undone:'Desegina.',cleared:'Emaitzak ezabatuta. Desegin dezakezu.',drawn:'Atera da',copyHead:'EKT · ZDZ006 Zozketa',copyRange:'Tartea',copyEx:'Kanpoan',copyNone:'bat ere ez',copyRes:'Emaitza',ord:'.',loc:'eu-ES',
-nTitle:'Driven gorde',nUrl:'Scriptaren URLa',nKey:'Gakoa',nConnect:'Konektatu',nNow:'Sinkronizatu orain',nOff:'Deskonektatu',nOffSure:'{n} aldaketa igo gabe daude. Sakatu berriro deskonektatzeko',
-nInfoOff:'Konektatu gailu hau behin bakarrik, zozketak eta ezarpenak EKTren Driven gordetzeko. Gakoa gailu honetan bakarrik gordetzen da.',
+nTitle:'Driven gorde',nUrl:'Scriptaren URLa',nKey:'Zure gako pertsonala',nConnect:'Konektatu',nNow:'Sinkronizatu orain',nOff:'Deskonektatu',nOffSure:'{n} aldaketa igo gabe daude. Sakatu berriro deskonektatzeko',
+nInfoOff:'Konektatu gailu hau behin bakarrik, zozketak eta ezarpenak EKTren Driven gordetzeko. Bakoitzak bere gakoa du: eskatu Administratzaileari. Gailu honetan bakarrik gordetzen da.',
 nInfoOn:'Zozketa bakoitza gailu honetan gordetzen da lehenengo, eta Driven ondoren. Konexiorik gabe zozkatzen jarrai dezakezu: itzultzen denean bakarrik igoko da.',
 nInfoClaude:'Driven gordetzeak GitHuben argitaratutako aplikazioan funtzionatzen du, ez Clauderen ikuspegi honetan:',
 bOff:'Konektatu gabe',bOk:'Driven',bSync:'Gordetzen…',bPend:'{n} igo gabe',bClave:'Gakoa',bErr:'Konexiorik ez',
 sOk:'Dena Driven gordeta ({h}).',sSync:'Driven gordetzen…',sPend:'{n} aldaketa igotzeko zain. Berez saiatuko da berriro.',sErr:'Ezin izan da Drivera konektatu. Berez saiatuko da berriro.',
-sClave:'Gakoa ez da zuzena. Idatzi berriro.',sInst:'Scriptak erantzuten du, baina «instalar» exekutatzea falta da Apps Scripten.',sMala:'Drivek {n} aldaketa baztertu ditu.',eUrl:'URLak https://script.google.com/ hasiera eta /exec amaiera izan behar ditu.',eKey:'Idatzi gakoa.'}
+sClave:'Gakoa ez da zuzena edo baja emanda dago. Idatzi berriro.',nWho:'{u} gisa konektatuta.',sInst:'Scriptak erantzuten du, baina «instalar» exekutatzea falta da Apps Scripten.',sMala:'Drivek {n} aldaketa baztertu ditu.',eUrl:'URLak https://script.google.com/ hasiera eta /exec amaiera izan behar ditu.',eKey:'Idatzi gakoa.'}
 };
 // Si se rellena, la app ya no pide la URL. No es secreta: sin la clave, el script no hace nada.
 const URL_NUBE='';
@@ -305,6 +305,7 @@ async function enviar(){
     malas+=(j.malas||[]).length;
     cola=cola.filter(o=>!fin.has(o.id));guarda(KC,cola);
     fallos=0;ultima=Date.now();est='ok';
+    if(j.usuario&&j.usuario!==n.usuario){n.usuario=j.usuario;guarda(KN,n)}
     if(j.estado)nubeT=j.estado.t||0;
     if(!cola.length&&!(j.malas||[]).length)adopta(j.estado);
     if(cola.length)pausa=300;
@@ -344,7 +345,7 @@ function pintaNube(){
   $('nb').hidden=EN_CLAUDE;
   const st=$('nSt'),form=!nube||est==='clave';
   if(EN_CLAUDE){$('nInfo').innerHTML=`${t('nInfoClaude')} <a href="${WEB}">${WEB.slice(8)}</a>`;st.hidden=$('nForm').hidden=true;return}
-  $('nInfo').textContent=t(nube?'nInfoOn':'nInfoOff');
+  $('nInfo').textContent=(nube?.usuario&&est!=='clave'?t('nWho',{u:nube.usuario})+' ':'')+t(nube?'nInfoOn':'nInfoOff');
   $('nForm').hidden=!form;$('nUrlL').hidden=!!URL_NUBE;$('nActs').hidden=!nube;
   $('nOff').textContent=seguro&&n?t('nOffSure',{n}):t('nOff');$('nNow').disabled=enviando||est==='clave';
   if(!nube){if(!st.dataset.f)st.textContent='';st.hidden=!st.textContent;return}

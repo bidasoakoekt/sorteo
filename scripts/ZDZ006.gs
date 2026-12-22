@@ -5,46 +5,93 @@
  *   ZDZ006. Sorteo/
  *     ZDZ006. Sorteo - Base de datos   (hojas "Tiradas" y "Ajustes")
  *
- * Aquí NO hay ninguna clave escrita. La crea instalar() y se guarda en las propiedades del script,
- * dentro de la cuenta de Google. Por eso este archivo puede estar en un repositorio público.
+ * Aquí NO hay ninguna clave escrita. Cada usuario tiene la suya en la hoja de Drive
+ * "EKT. Usuarios y claves de las aplicaciones" (columnas Nombre, Clave, Activo, Apps), común a todas las apps.
+ * Por eso este archivo puede estar en un repositorio público. Esa hoja no se comparte con nadie.
  *
  * Instalación (con la cuenta de Drive de la sociedad):
  *   1. script.google.com > Nuevo proyecto > pega este código > guarda con el nombre "EKT App Sorteo".
  *   2. Arriba, elige la función "instalar" y pulsa Ejecutar. Autoriza los permisos.
- *      En el registro de ejecución sale la CLAVE. Apúntala.
  *   3. Implementar > Nueva implementación > Tipo "Aplicación web":
  *        Ejecutar como: Yo   ·   Quién tiene acceso: Cualquier usuario
  *      Copia la URL (termina en /exec).
- *   4. En la app, apartado "Guardar en Drive": pega la URL y la clave. Una sola vez por dispositivo.
+ *   4. En la app, apartado "Guardar en Drive": pega la URL y tu clave. Una sola vez por dispositivo.
  *
- * Otras funciones: verClave() la vuelve a mostrar; cambiarClave() crea otra y anula la anterior.
+ * Usuarios (los cambios valen al momento, sin tocar el script):
+ *   Alta: escribe Nombre, Activo "Sí" y Apps en una fila nueva, deja la Clave vacía y ejecuta crearClaves().
+ *   Baja: pon "No" en Activo.   ·   Clave perdida: bórrala de su fila y ejecuta crearClaves().
+ *   Apps: códigos separados por comas (ZDZ006, BG004) o "Todas".
  * Si cambias el código: Implementar > Gestionar implementaciones > editar > Nueva versión (la URL no cambia).
  */
 
+const APP = 'ZDZ006';
+const USUARIOS = 'EKT. Usuarios y claves de las aplicaciones';
 const CARPETA = 'ZDZ006. Sorteo';
 const LIBRO = 'ZDZ006. Sorteo - Base de datos';
-const CAB = ['Id', 'Fecha y hora', 'Sorteo', 'Números', 'Mínimo', 'Máximo', 'Excluidos', 'Permite repetir', 'Estado'];
+const CAB = ['Id', 'Fecha y hora', 'Sorteo', 'Números', 'Mínimo', 'Máximo', 'Excluidos', 'Permite repetir', 'Estado', 'Usuario'];
+const COL_ESTADO = 9;
 // Formato de cada columna. Sin '@' (texto), Sheets convertiría "5-12" en una fecha y "12,45" en un decimal.
-const FMT = ['@', 'dd/mm/yyyy hh:mm:ss', '@', '@', '0', '0', '@', '@', '@'];
+const FMT = ['@', 'dd/mm/yyyy hh:mm:ss', '@', '@', '0', '0', '@', '@', '@', '@'];
 const AJUSTES = ['sorteo', 'min', 'max', 'excl', 'per', 'rep', 't'];
 
-// ---------- Instalación y clave ----------
+// ---------- Instalación ----------
 function instalar() {
-  const p = PropertiesService.getScriptProperties();
-  const ss = libro();
-  if (!p.getProperty('CLAVE')) p.setProperty('CLAVE', nuevaClave());
-  console.log('Base de datos: ' + ss.getUrl());
-  verClave();
+  const u = buscaUsuarios();
+  PropertiesService.getScriptProperties().setProperty('USUARIOS_ID', u.getId());
+  crearClaves();
+  console.log('Usuarios: ' + u.getUrl());
+  console.log('Base de datos: ' + libro().getUrl());
+  console.log('Pueden entrar en ' + APP + ': ' + (usuarios().filter(x => x.activo && x.entra).map(x => x.nombre).join(', ') || 'nadie'));
 }
-function verClave() {
-  console.log('CLAVE para la app: ' + PropertiesService.getScriptProperties().getProperty('CLAVE'));
+
+// ---------- Usuarios (este bloque sirve igual en los scripts de otras apps: solo cambia APP) ----------
+function quien(clave) {
+  const c = limpia(clave);
+  if (c.length < 10) return null;
+  const u = usuarios().find(x => x.clave === c);
+  return u && u.activo && u.entra ? u.nombre : null;
 }
-function cambiarClave() {
-  PropertiesService.getScriptProperties().setProperty('CLAVE', nuevaClave());
-  verClave();
+function usuarios() {
+  const v = hojaUsuarios().getDataRange().getDisplayValues().slice(1);
+  return v.filter(f => f[0].trim()).map(f => {
+    const apps = f[3].toUpperCase().split(/[\s,;]+/);
+    return { nombre: f[0].trim(), clave: limpia(f[1]), activo: /^s[ií]$/i.test(f[2].trim()), entra: apps.includes('TODAS') || apps.includes(APP) };
+  });
 }
-function nuevaClave() {
-  return Utilities.getUuid().replace(/-/g, '').slice(0, 12).match(/.{4}/g).join('-');
+function crearClaves() {
+  const h = hojaUsuarios(), v = h.getDataRange().getDisplayValues();
+  v.forEach((f, i) => {
+    if (!i || !f[0].trim() || f[1].trim()) return;
+    const c = nuevaClave();
+    h.getRange(i + 1, 2).setNumberFormat('@').setValue(c);
+    console.log('Clave nueva para ' + f[0].trim() + ': ' + c);
+  });
+}
+function nuevaClave() { // 12 consonantes al azar: fáciles de teclear, sin letras que se confundan
+  const A = 'bcdfghjkmnpqrstvwxz', hex = (Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+  let c = '';
+  for (let i = 0; c.length < 12; i += 2) {
+    if (i >= hex.length) return nuevaClave();
+    if (i % 32 === 12 || i % 32 === 16) continue; // posiciones fijas del UUID, no son al azar
+    const n = parseInt(hex.substr(i, 2), 16);
+    if (n < 247) c += A[n % 19]; // 247 = 19 x 13: todas las letras salen igual
+  }
+  return c.match(/.{4}/g).join('-');
+}
+function hojaUsuarios() {
+  const id = PropertiesService.getScriptProperties().getProperty('USUARIOS_ID');
+  if (!id) throw new Error('sin_instalar');
+  return SpreadsheetApp.openById(id).getSheets()[0];
+}
+// Solo vale una hoja que sea de esta misma cuenta: otra persona podría compartir una con el mismo nombre.
+function buscaUsuarios() {
+  const yo = Session.getEffectiveUser().getEmail(), it = DriveApp.getFilesByName(USUARIOS), l = [];
+  while (it.hasNext()) {
+    const f = it.next();
+    if (!f.isTrashed() && f.getOwner() && f.getOwner().getEmail() === yo && f.getMimeType() === 'application/vnd.google-apps.spreadsheet') l.push(f);
+  }
+  if (l.length !== 1) throw new Error('Tiene que haber una sola hoja "' + USUARIOS + '" en este Drive y hay ' + l.length);
+  return l[0];
 }
 
 // ---------- Entrada desde la app ----------
@@ -55,9 +102,9 @@ function doGet() {
 function doPost(e) {
   let b;
   try { b = JSON.parse(e.postData.contents); } catch (x) { return salida({ ok: false, error: 'json' }); }
-  const clave = PropertiesService.getScriptProperties().getProperty('CLAVE');
-  if (!clave) return salida({ ok: false, error: 'sin_instalar' });
-  if (!b || limpia(b.clave) !== limpia(clave)) return salida({ ok: false, error: 'clave' });
+  let usuario;
+  try { usuario = quien(b && b.clave); } catch (x) { return salida({ ok: false, error: String(x && x.message || x) }); }
+  if (!usuario) return salida({ ok: false, error: 'clave' });
 
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return salida({ ok: false, error: 'ocupado' });
@@ -65,9 +112,9 @@ function doPost(e) {
     const ss = libro(), hechas = [], malas = [];
     const ops = Array.isArray(b.ops) ? b.ops.slice(0, 100) : [];
     const ids = ops.length ? idsGuardados(ss) : null;
-    ops.forEach(o => (aplicar(ss, o, ids) ? hechas : malas).push(o && o.id));
+    ops.forEach(o => (aplicar(ss, o, ids, usuario) ? hechas : malas).push(o && o.id));
     SpreadsheetApp.flush();
-    return salida({ ok: true, hechas: hechas, malas: malas, estado: estado(ss) });
+    return salida({ ok: true, usuario: usuario, hechas: hechas, malas: malas, estado: estado(ss) });
   } catch (x) {
     return salida({ ok: false, error: String(x && x.message || x) });
   } finally {
@@ -77,12 +124,15 @@ function doPost(e) {
 
 // ---------- Escritura ----------
 // Cada operación trae un id único: si la app la repite porque no le llegó la respuesta, no se duplica.
-function aplicar(ss, o, ids) {
+function aplicar(ss, o, ids, usuario) {
   if (!o || !esId(o.id)) return false;
   const h = ss.getSheetByName('Tiradas');
   if (o.op === 'anular') {
     const fila = ids[o.ref];
-    if (fila) h.getRange(fila, CAB.length).setValue('Anulada');
+    if (fila) {
+      const c = h.getRange(fila, COL_ESTADO);
+      if (c.getValue() === 'Válida') c.setValue('Anulada por ' + usuario);
+    }
     return true;
   }
   if (!esId(o.sorteo) || !entero(o.min) || !entero(o.max) || !esLista(o.excl)) return false;
@@ -93,7 +143,7 @@ function aplicar(ss, o, ids) {
     const fila = h.getLastRow() + 1;
     if (fila > h.getMaxRows()) h.insertRowsAfter(h.getMaxRows(), 200);
     h.getRange(fila, 1, 1, CAB.length).setNumberFormats([FMT])
-      .setValues([[o.id, new Date(t), o.sorteo, o.nums.join(', '), o.min, o.max, o.excl, o.rep ? 'Sí' : 'No', 'Válida']]);
+      .setValues([[o.id, new Date(t), o.sorteo, o.nums.join(', '), o.min, o.max, o.excl, o.rep ? 'Sí' : 'No', 'Válida', usuario]]);
     ids[o.id] = fila;
     return true;
   }
@@ -129,7 +179,7 @@ function estado(ss) {
   const filas = n > 0 ? h.getRange(2, 1, n, CAB.length).getValues() : [];
   return {
     sorteo: a.sorteo, min: Number(a.min), max: Number(a.max), excl: a.excl, per: Number(a.per), rep: a.rep === 'Sí', t: Number(a.t),
-    tiradas: filas.filter(f => f[2] === a.sorteo && f[8] === 'Válida')
+    tiradas: filas.filter(f => f[2] === a.sorteo && f[COL_ESTADO - 1] === 'Válida')
       .map(f => ({ id: f[0], t: new Date(f[1]).getTime(), nums: String(f[3]).split(',').map(Number) }))
   };
 }

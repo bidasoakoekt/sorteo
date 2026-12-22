@@ -17,6 +17,6 @@ Las tiradas y los ajustes se guardan primero en el dispositivo y después en una
 
 La instalación está explicada al principio de [`scripts/ZDZ006.gs`](scripts/ZDZ006.gs).
 
-**La clave no está en este repositorio y no debe estarlo.** La crea el script, se guarda en las propiedades del script y se escribe a mano una vez en cada dispositivo. Si se filtra, ejecuta `cambiarClave()` en Apps Script y la anterior deja de valer.
+**Las claves no están en este repositorio y no deben estarlo.** Cada usuario tiene la suya, en una hoja privada de Drive (`EKT. Usuarios y claves de las aplicaciones`) común a todas las apps, y la escribe una vez en cada dispositivo. Para dar de baja a alguien basta con poner «No» en la columna Activo. En cada tirada queda el nombre de quien la hizo.
 
 Sortea desde un solo dispositivo a la vez: dos dispositivos que sorteen en el mismo momento podrían sacar el mismo número.
