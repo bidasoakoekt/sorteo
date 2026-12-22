@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EKT · ZDZ006 Sorteo</title>
-<meta name="claude:search" content="Aplicación de sorteo de números con el estilo de una sociedad cultural vasca. Se fija un número mínimo y un máximo, se quitan del sorteo los números que no deben entrar y un botón saca uno o varios números al azar con una breve animación. Tablero para excluir números con un toque, historial de resultados, deshacer, copiar y pantalla completa. Puede conectarse con una clave a una hoja de Google Drive para guardar las tiradas. Bilingüe castellano y euskera, estilo oscuro y crema con rojo y verde; también llamado rifa, tómbola o generador de números aleatorios.">
+<meta name="claude:search" content="Aplicación de sorteo de números con el estilo de una sociedad cultural vasca. Se fija un número mínimo y un máximo, se quitan del sorteo los números que no deben entrar y un botón saca uno o varios números al azar con una breve animación. Nombre para cada sorteo, tablero plegable para excluir números con un toque, historial de sorteos anteriores, deshacer, copiar y pantalla completa. Puede conectarse con una clave a una hoja de Google Drive para guardar las tiradas. Bilingüe castellano y euskera, estilo oscuro y crema con rojo y verde; también llamado rifa, tómbola o generador de números aleatorios.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Inter:wght@400..700&display=swap">
 <style>
@@ -68,6 +68,8 @@ main>h1{font-size:clamp(32px,4.5vw,52px)}
 .pool small{display:block;color:#a39c92;font-size:13px}
 .fs{background:none;border:1px solid rgba(255,255,255,.25);color:var(--cream);min-height:44px;border-radius:999px;padding:0 16px;cursor:pointer;font-weight:600;font-size:14px}
 .fs:hover{border-color:var(--red)}
+.stn{margin:14px 20px 0;text-align:center;font-family:Fraunces,Georgia,serif;font-weight:600;font-size:clamp(22px,3vw,30px);line-height:1.15;overflow-wrap:anywhere}
+body.proj .stn{font-size:clamp(26px,5vw,56px)}
 .out{flex:1;container-type:inline-size;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;align-content:center;gap:12px 16px;padding:12px 20px;text-align:center}
 .one{font-family:Fraunces,Georgia,serif;font-weight:700;line-height:1;color:#fff;font-variant-numeric:tabular-nums;font-size:min(230px,40vh,calc(92cqi / (max(var(--n),2) * .64)))}
 .one.q{color:#5a544d}.one.spin{color:#a39c92}
@@ -98,6 +100,7 @@ body.proj .many b{font-size:clamp(56px,10vw,128px)}
         <p class="pool"><b id="pn">97</b> <span data-i="inPlay">números en juego</span><small id="pd"></small></p>
         <button type="button" class="fs" id="fs">Pantalla completa</button>
       </div>
+      <p class="stn" id="stN" hidden></p>
       <div class="out" id="out"><span class="one q" style="--n:1">?</span></div>
       <div class="foot">
         <p class="hint" id="hint">Pulsa «Sortear» para sacar un número.</p>
@@ -123,11 +126,12 @@ body.proj .many b{font-size:clamp(56px,10vw,128px)}
 .chip:hover span{background:var(--red);color:#fff}
 .chip.off{background:var(--soft);color:var(--sub)}
 .none{color:var(--sub);font-size:14px;margin:0}
-.link{align-self:flex-start;background:none;border:0;color:var(--red2);font-weight:600;cursor:pointer;min-height:44px;padding:0}
+.lk{display:flex;flex-wrap:wrap;gap:0 20px}.link{align-self:flex-start;background:none;border:0;color:var(--red2);font-weight:600;cursor:pointer;min-height:44px;padding:0}
 .err{color:var(--red2);font-weight:600;font-size:14px;margin:0;min-height:1.4em}
 </style>
     <section class="cfg">
       <h2 data-i="settings">Ajustes</h2>
+      <label><span data-i="name">Nombre del sorteo</span><input id="nom" type="text" maxlength="80" autocomplete="off" placeholder="Ej.: Cesta de Navidad"></label>
       <div class="two">
         <label><span data-i="min">Mínimo</span><input id="min" type="number" inputmode="numeric" step="1" value="1"></label>
         <label><span data-i="max">Máximo</span><input id="max" type="number" inputmode="numeric" step="1" value="100"></label>
@@ -137,7 +141,7 @@ body.proj .many b{font-size:clamp(56px,10vw,128px)}
       <h3><span data-i="excl">Números excluidos</span> <small id="exN"></small></h3>
       <div class="add"><input id="exIn" type="text" inputmode="numeric" autocomplete="off" aria-label="Números a excluir" placeholder="Ej.: 5, 12, 20-25"><button type="button" class="bt" id="exAdd" data-i="add">Añadir</button></div>
       <div class="chips" id="chips"></div>
-      <button type="button" class="link" id="exClr" data-i="clr">Quitar todos</button>
+      <div class="lk"><button type="button" class="link" id="toB" data-i="toBoard">Elegir en el tablero</button><button type="button" class="link" id="exClr" data-i="clr">Quitar todos</button></div>
       <p class="err" id="err" role="alert"></p>
     </section>
   </div>
@@ -146,28 +150,13 @@ body.proj .many b{font-size:clamp(56px,10vw,128px)}
 .sec{margin-top:44px}
 .sec .hd{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 20px}
 .sec h2{font-size:clamp(26px,3vw,34px)}
-.leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--sub)}
-.leg span{display:inline-flex;align-items:center;gap:6px}
-.leg i{width:16px;height:16px;border-radius:4px;display:inline-block;border:1.5px solid var(--line);background:var(--card)}
-.leg i.x{background:var(--soft);border-color:var(--soft)}.leg i.d{background:var(--red2);border-color:var(--red2)}
-.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;margin-top:16px}
-.board button{min-height:46px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-weight:700;font-size:16px;cursor:pointer;font-variant-numeric:tabular-nums;padding:0 2px}
-.board button:hover{border-color:var(--red2)}
-.board button.x{background:var(--soft);border-color:var(--soft);color:var(--sub);text-decoration:line-through 2px}
-.board button.d{background:var(--red2);border-color:var(--red2);color:#fff}
-.board button.last{box-shadow:0 0 0 2px var(--bg),0 0 0 5px var(--green)}
-.big{margin:16px 0 0;border:2px dashed var(--line);border-radius:16px;padding:24px;color:var(--sub);text-align:center}
-</style>
-  <section class="sec">
-    <div class="hd">
-      <div><h2 data-i="board">Tablero</h2><p class="sub" data-i="boardSub">Toca un número para quitarlo del sorteo o volver a meterlo.</p></div>
-      <div class="leg"><span><i></i><b data-i="lgIn">Entra</b></span><span><i class="x"></i><b data-i="lgX">Excluido</b></span><span><i class="d"></i><b data-i="lgD">Ya sorteado</b></span></div>
-    </div>
-    <div class="board" id="board"></div>
-    <p class="big" id="big" hidden></p>
-  </section>
-
-<style>
+.tg{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:64px;padding:10px 18px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);text-align:left;cursor:pointer}
+.tg:hover{border-color:var(--red2)}
+.tg b{display:block;font-family:Fraunces,Georgia,serif;font-weight:600;font-size:clamp(22px,3vw,28px);line-height:1.15}
+.tg small{color:var(--sub);font-size:14px}
+.tg em{flex:none;font-style:normal;font-weight:700;font-size:15px;color:var(--red2);white-space:nowrap}
+.tg[aria-expanded=true]{position:sticky;top:78px;z-index:2;box-shadow:0 6px 18px rgba(0,0,0,.14)}
+@media(max-width:600px){.tg[aria-expanded=true]{min-height:52px}.tg[aria-expanded=true] b{font-size:18px}.tg[aria-expanded=true] small{display:none}}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
 .hl{list-style:none;padding:0;margin:16px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:10px}
 .hl li{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--red2);border-radius:14px;padding:10px 14px}
@@ -185,8 +174,26 @@ body.proj .many b{font-size:clamp(56px,10vw,128px)}
       <div class="acts"><button type="button" class="bt ghost" id="undo" data-i="undo">Deshacer</button><button type="button" class="bt ghost" id="copy" data-i="copy">Copiar</button><button type="button" class="bt ghost" id="reset" data-i="reset">Empezar de nuevo</button></div>
     </div>
     <ol class="hl" id="hl"></ol>
+    <button type="button" class="link" id="resAll" hidden></button>
     <p class="none" id="noRes" data-i="noRes" style="margin-top:14px">Todavía no se ha sorteado ningún número.</p>
     <p class="msg" id="msg" role="status"></p>
+  </section>
+
+<style>
+.hs{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
+.hs details{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--red2);border-radius:14px}
+.hs summary{padding:12px 16px;cursor:pointer;min-height:48px;overflow-wrap:anywhere}
+.hs summary b{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:20px;line-height:1.2}
+.hs summary small{display:block;color:var(--sub);font-size:14px}
+.hs .in{padding:0 16px 14px}.hs .in p{margin:0 0 8px;color:var(--sub);font-size:14px;overflow-wrap:anywhere}
+.hs ul{list-style:none;margin:0;padding:0}
+.hs li li{padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.hs li li b{font-size:18px;font-variant-numeric:tabular-nums}.hs li li small{display:block;color:var(--sub);font-size:13px}
+.hs .nula b{text-decoration:line-through 2px;color:var(--sub)}
+</style>
+  <section class="sec" id="histo">
+    <button type="button" class="tg" id="hT" aria-expanded="false" aria-controls="hB"><span><b data-i="hist">Historial</b><small data-i="histSub">Sorteos anteriores</small></span><em></em></button>
+    <div id="hB" hidden><p class="none" id="hSt" role="status" style="margin-top:14px"></p><ul class="hs" id="hs"></ul></div>
   </section>
 
 <style>
@@ -213,12 +220,37 @@ body.proj .many b{font-size:clamp(56px,10vw,128px)}
     </div>
     <p class="note" data-i="note">Se abre con un ejemplo (del 1 al 100, sin el 7, el 13 ni el 21). Cambia el rango y los excluidos a tu gusto; todo se guarda en este navegador y, si lo conectas, también en Drive.</p>
   </section>
+
+<style>
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--sub)}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.leg i{width:16px;height:16px;border-radius:4px;display:inline-block;border:1.5px solid var(--line);background:var(--card)}
+.leg i.x{background:var(--soft);border-color:var(--soft)}.leg i.d{background:var(--red2);border-color:var(--red2)}
+.leg{margin-top:14px}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;margin-top:16px}
+.board button{min-height:46px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-weight:700;font-size:16px;cursor:pointer;font-variant-numeric:tabular-nums;padding:0 2px}
+.board button:hover{border-color:var(--red2)}
+.board button.x{background:var(--soft);border-color:var(--soft);color:var(--sub);text-decoration:line-through 2px}
+.board button.d{background:var(--red2);border-color:var(--red2);color:#fff}
+.board button.last{box-shadow:0 0 0 2px var(--bg),0 0 0 5px var(--green)}
+.big{margin:16px 0 0;border:2px dashed var(--line);border-radius:16px;padding:24px;color:var(--sub);text-align:center}
+</style>
+  <section class="sec" id="tablero">
+    <button type="button" class="tg" id="bT" aria-expanded="false" aria-controls="bB"><span><b data-i="board">Tablero</b><small data-i="boardSub">Toca un número para quitarlo del sorteo o volver a meterlo.</small></span><em></em></button>
+    <div id="bB" hidden>
+      <div class="leg"><span><i></i><b data-i="lgIn">Entra</b></span><span><i class="x"></i><b data-i="lgX">Excluido</b></span><span><i class="d"></i><b data-i="lgD">Ya sorteado</b></span></div>
+      <div class="board" id="board"></div>
+      <p class="big" id="big" hidden></p>
+    </div>
+  </section>
 </main>
 
 <script>
 {
 const T={
-es:{app:'ZDZ006 · Sorteo',title:'Sorteo',sub:'Elige el rango, quita los números que no deben entrar y sortea.',full:'Pantalla completa',exitFull:'Salir',go:'Sortear',again:'Sortear otra vez',hint0:'Pulsa «Sortear» para sacar un número.',hintN:'Pulsa «Sortear» para sacar {n} números.',settings:'Ajustes',min:'Mínimo',max:'Máximo',per:'Números por tirada',rep:'Permitir que vuelva a salir un número ya sorteado',excl:'Números excluidos',exPh:'Ej.: 5, 12, 20-25',exLbl:'Números a excluir',add:'Añadir',clr:'Quitar todos',rm:'Quitar el',noEx:'Ninguno. Escríbelos arriba o tócalos en el tablero.',board:'Tablero',boardSub:'Toca un número para quitarlo del sorteo o volver a meterlo.',lgIn:'Entra',lgX:'Excluido',lgD:'Ya sorteado',big:'El rango tiene {n} números y el tablero se muestra hasta 1000. Usa el campo de excluidos.',res:'Resultados',undo:'Deshacer',copy:'Copiar',reset:'Empezar de nuevo',noRes:'Todavía no se ha sorteado ningún número.',note:'Se abre con un ejemplo (del 1 al 100, sin el 7, el 13 ni el 21). Cambia el rango y los excluidos a tu gusto; todo se guarda en este navegador y, si lo conectas, también en Drive.',inPlay:'números en juego',of:'de {t} · {x} excluidos · {d} sorteados',eMinMax:'El mínimo tiene que ser menor o igual que el máximo.',eNum:'Escribe un mínimo y un máximo.',eBig:'El rango es demasiado grande (hasta 100.000 números).',eEmpty:'No quedan números para sortear.',eFew:'Solo quedan {n} números en juego.',eParse:'No entiendo «{s}». Usa números o rangos como 20-25.',out:'Fuera del rango',copied:'Resultados copiados.',noCopy:'No se ha podido copiar.',undone:'Deshecho.',cleared:'Resultados borrados. Puedes deshacerlo.',drawn:'Ha salido',copyHead:'EKT · ZDZ006 Sorteo',copyRange:'Rango',copyEx:'Excluidos',copyNone:'ninguno',copyRes:'Resultado',ord:'.º',loc:'es-ES',
+es:{app:'ZDZ006 · Sorteo',title:'Sorteo',sub:'Elige el rango, quita los números que no deben entrar y sortea.',full:'Pantalla completa',exitFull:'Salir',go:'Sortear',again:'Sortear otra vez',hint0:'Pulsa «Sortear» para sacar un número.',hintN:'Pulsa «Sortear» para sacar {n} números.',settings:'Ajustes',min:'Mínimo',max:'Máximo',per:'Números por tirada',rep:'Permitir que vuelva a salir un número ya sorteado',excl:'Números excluidos',exPh:'Ej.: 5, 12, 20-25',exLbl:'Números a excluir',add:'Añadir',clr:'Quitar todos',rm:'Quitar el',noEx:'Ninguno. Escríbelos arriba o tócalos en el tablero.',name:'Nombre del sorteo',namePh:'Ej.: Cesta de Navidad',toBoard:'Elegir en el tablero',open:'Mostrar',close:'Ocultar',seeAll:'Ver los {n}',seeLess:'Ver solo los últimos',
+hist:'Historial',histSub:'Sorteos anteriores',hNone:'Todavía no hay sorteos anteriores. Al pulsar «Empezar de nuevo», el actual pasa aquí.',hLoad:'Cargando de Drive…',hErr:'No se ha podido leer Drive. Solo se ven los de este dispositivo.',hLocal:'Solo los de este dispositivo. Conecta Drive para verlos todos.',hNo:'Sorteo del {d}',hTir:'{n} tiradas',hTir1:'1 tirada',hRange:'Del {a} al {b}',
+board:'Quitar números en el tablero',boardSub:'Toca un número para quitarlo del sorteo o volver a meterlo.',lgIn:'Entra',lgX:'Excluido',lgD:'Ya sorteado',big:'El rango tiene {n} números y el tablero se muestra hasta 1000. Usa el campo de excluidos.',res:'Resultados',undo:'Deshacer',copy:'Copiar',reset:'Empezar de nuevo',noRes:'Todavía no se ha sorteado ningún número.',note:'Se abre con un ejemplo (del 1 al 100, sin el 7, el 13 ni el 21). Cambia el rango y los excluidos a tu gusto; todo se guarda en este navegador y, si lo conectas, también en Drive.',inPlay:'números en juego',of:'de {t} · {x} excluidos · {d} sorteados',eMinMax:'El mínimo tiene que ser menor o igual que el máximo.',eNum:'Escribe un mínimo y un máximo.',eBig:'El rango es demasiado grande (hasta 100.000 números).',eEmpty:'No quedan números para sortear.',eFew:'Solo quedan {n} números en juego.',eParse:'No entiendo «{s}». Usa números o rangos como 20-25.',out:'Fuera del rango',copied:'Resultados copiados.',noCopy:'No se ha podido copiar.',undone:'Deshecho.',cleared:'Resultados borrados. Puedes deshacerlo.',drawn:'Ha salido',copyHead:'EKT · ZDZ006 Sorteo',copyRange:'Rango',copyEx:'Excluidos',copyNone:'ninguno',copyRes:'Resultado',ord:'.º',loc:'es-ES',
 nTitle:'Guardar en Drive',nUrl:'URL del script',nKey:'Tu clave personal',nConnect:'Conectar',nNow:'Sincronizar ahora',nOff:'Desconectar',nOffSure:'Hay {n} cambios sin subir. Pulsa otra vez para desconectar',
 nInfoOff:'Conecta este dispositivo una sola vez para que las tiradas y los ajustes se guarden en el Drive de EKT. Cada persona tiene su clave: pídesela al Administrador. Se queda solo en este dispositivo.',
 nInfoOn:'Cada tirada se guarda primero en este dispositivo y después en Drive. Sin conexión puedes seguir sorteando: se sube solo cuando vuelva.',
@@ -226,7 +258,9 @@ nInfoClaude:'El guardado en Drive funciona en la app publicada en GitHub, no en 
 bOff:'Sin conectar',bOk:'En Drive',bSync:'Guardando…',bPend:'{n} sin subir',bClave:'Clave',bErr:'Sin conexión',
 sOk:'Todo guardado en Drive a las {h}.',sSync:'Guardando en Drive…',sPend:'{n} cambios pendientes de subir. Se reintenta solo.',sErr:'No se ha podido conectar con Drive. Se reintenta solo.',
 sClave:'La clave no es correcta o está dada de baja. Escríbela otra vez.',nWho:'Conectado como {u}.',sInst:'El script responde, pero falta ejecutar «instalar» en Apps Script.',sMala:'Drive ha rechazado {n} cambios.',eUrl:'La URL tiene que empezar por https://script.google.com/ y terminar en /exec.',eKey:'Escribe la clave.'},
-eu:{app:'ZDZ006 · Zozketa',title:'Zozketa',sub:'Aukeratu tartea, kendu sartu behar ez diren zenbakiak eta zozkatu.',full:'Pantaila osoa',exitFull:'Irten',go:'Zozkatu',again:'Berriro zozkatu',hint0:'Sakatu «Zozkatu» zenbaki bat ateratzeko.',hintN:'Sakatu «Zozkatu» {n} zenbaki ateratzeko.',settings:'Ezarpenak',min:'Txikiena',max:'Handiena',per:'Zenbaki kopurua txanda bakoitzeko',rep:'Utzi zozkatutako zenbaki bat berriro ateratzen',excl:'Kanpoan utzitako zenbakiak',exPh:'Adib.: 5, 12, 20-25',exLbl:'Kanpoan uzteko zenbakiak',add:'Gehitu',clr:'Guztiak kendu',rm:'Kendu',noEx:'Bat ere ez. Idatzi goian edo sakatu taulan.',board:'Taula',boardSub:'Sakatu zenbaki bat zozketatik kentzeko edo berriro sartzeko.',lgIn:'Sartzen da',lgX:'Kanpoan',lgD:'Zozkatua',big:'Tarteak {n} zenbaki ditu eta taula 1000 arte erakusten da. Erabili kanpoan uzteko eremua.',res:'Emaitzak',undo:'Desegin',copy:'Kopiatu',reset:'Berriro hasi',noRes:'Oraindik ez da zenbakirik zozkatu.',note:'Adibide batekin irekitzen da (1etik 100era, 7a, 13a eta 21a kanpoan). Aldatu tartea eta kanpokoak nahi bezala; dena nabigatzaile honetan gordetzen da eta, konektatzen baduzu, Driven ere bai.',inPlay:'zenbaki jokoan',of:'guztira {t} · {x} kanpoan · {d} zozkatuta',eMinMax:'Txikienak handiena baino txikiagoa edo berdina izan behar du.',eNum:'Idatzi txikiena eta handiena.',eBig:'Tartea handiegia da (gehienez 100.000 zenbaki).',eEmpty:'Ez da zozkatzeko zenbakirik geratzen.',eFew:'{n} zenbaki baino ez daude jokoan.',eParse:'Ez dut «{s}» ulertzen. Erabili zenbakiak edo 20-25 bezalako tarteak.',out:'Tartetik kanpo',copied:'Emaitzak kopiatuta.',noCopy:'Ezin izan da kopiatu.',undone:'Desegina.',cleared:'Emaitzak ezabatuta. Desegin dezakezu.',drawn:'Atera da',copyHead:'EKT · ZDZ006 Zozketa',copyRange:'Tartea',copyEx:'Kanpoan',copyNone:'bat ere ez',copyRes:'Emaitza',ord:'.',loc:'eu-ES',
+eu:{app:'ZDZ006 · Zozketa',title:'Zozketa',sub:'Aukeratu tartea, kendu sartu behar ez diren zenbakiak eta zozkatu.',full:'Pantaila osoa',exitFull:'Irten',go:'Zozkatu',again:'Berriro zozkatu',hint0:'Sakatu «Zozkatu» zenbaki bat ateratzeko.',hintN:'Sakatu «Zozkatu» {n} zenbaki ateratzeko.',settings:'Ezarpenak',min:'Txikiena',max:'Handiena',per:'Zenbaki kopurua txanda bakoitzeko',rep:'Utzi zozkatutako zenbaki bat berriro ateratzen',excl:'Kanpoan utzitako zenbakiak',exPh:'Adib.: 5, 12, 20-25',exLbl:'Kanpoan uzteko zenbakiak',add:'Gehitu',clr:'Guztiak kendu',rm:'Kendu',noEx:'Bat ere ez. Idatzi goian edo sakatu taulan.',name:'Zozketaren izena',namePh:'Adib.: Gabonetako saskia',toBoard:'Taulan aukeratu',open:'Erakutsi',close:'Ezkutatu',seeAll:'{n}ak ikusi',seeLess:'Azkenak bakarrik ikusi',
+hist:'Historia',histSub:'Aurreko zozketak',hNone:'Oraindik ez dago aurreko zozketarik. «Berriro hasi» sakatzean, oraingoa hona pasatzen da.',hLoad:'Drivetik kargatzen…',hErr:'Ezin izan da Drive irakurri. Gailu honetakoak bakarrik ikusten dira.',hLocal:'Gailu honetakoak bakarrik. Konektatu Drive denak ikusteko.',hNo:'Zozketa: {d}',hTir:'{n} zozketaldi',hTir1:'Zozketaldi 1',hRange:'{a} - {b} tartea',
+board:'Kendu zenbakiak taulan',boardSub:'Sakatu zenbaki bat zozketatik kentzeko edo berriro sartzeko.',lgIn:'Sartzen da',lgX:'Kanpoan',lgD:'Zozkatua',big:'Tarteak {n} zenbaki ditu eta taula 1000 arte erakusten da. Erabili kanpoan uzteko eremua.',res:'Emaitzak',undo:'Desegin',copy:'Kopiatu',reset:'Berriro hasi',noRes:'Oraindik ez da zenbakirik zozkatu.',note:'Adibide batekin irekitzen da (1etik 100era, 7a, 13a eta 21a kanpoan). Aldatu tartea eta kanpokoak nahi bezala; dena nabigatzaile honetan gordetzen da eta, konektatzen baduzu, Driven ere bai.',inPlay:'zenbaki jokoan',of:'guztira {t} · {x} kanpoan · {d} zozkatuta',eMinMax:'Txikienak handiena baino txikiagoa edo berdina izan behar du.',eNum:'Idatzi txikiena eta handiena.',eBig:'Tartea handiegia da (gehienez 100.000 zenbaki).',eEmpty:'Ez da zozkatzeko zenbakirik geratzen.',eFew:'{n} zenbaki baino ez daude jokoan.',eParse:'Ez dut «{s}» ulertzen. Erabili zenbakiak edo 20-25 bezalako tarteak.',out:'Tartetik kanpo',copied:'Emaitzak kopiatuta.',noCopy:'Ezin izan da kopiatu.',undone:'Desegina.',cleared:'Emaitzak ezabatuta. Desegin dezakezu.',drawn:'Atera da',copyHead:'EKT · ZDZ006 Zozketa',copyRange:'Tartea',copyEx:'Kanpoan',copyNone:'bat ere ez',copyRes:'Emaitza',ord:'.',loc:'eu-ES',
 nTitle:'Driven gorde',nUrl:'Scriptaren URLa',nKey:'Zure gako pertsonala',nConnect:'Konektatu',nNow:'Sinkronizatu orain',nOff:'Deskonektatu',nOffSure:'{n} aldaketa igo gabe daude. Sakatu berriro deskonektatzeko',
 nInfoOff:'Konektatu gailu hau behin bakarrik, zozketak eta ezarpenak EKTren Driven gordetzeko. Bakoitzak bere gakoa du: eskatu Administratzaileari. Gailu honetan bakarrik gordetzen da.',
 nInfoOn:'Zozketa bakoitza gailu honetan gordetzen da lehenengo, eta Driven ondoren. Konexiorik gabe zozkatzen jarrai dezakezu: itzultzen denean bakarrik igoko da.',
@@ -239,8 +273,8 @@ sClave:'Gakoa ez da zuzena edo baja emanda dago. Idatzi berriro.',nWho:'{u} gisa
 const URL_NUBE='';
 const EN_CLAUDE=!!window.claude||/claude/i.test(location.hostname);
 const WEB='https://bidasoakoekt.github.io/sorteo/';
-const K='ekt-sorteo-v1',KN='ekt-sorteo-nube',KC='ekt-sorteo-cola',$=id=>document.getElementById(id);
-const DEF={min:1,max:100,excl:[7,13,21],per:1,rep:false,draws:[],lang:'es'};
+const K='ekt-sorteo-v1',KN='ekt-sorteo-nube',KC='ekt-sorteo-cola',KH='ekt-sorteo-hist',$=id=>document.getElementById(id);
+const DEF={nombre:'',min:1,max:100,excl:[7,13,21],per:1,rep:false,draws:[],lang:'es'};
 let S=null,undoStack=[],busy=false,proj=false;
 const t=(k,v={})=>String(T[S.lang][k]??k).replace(/\{(\w+)\}/g,(_,x)=>v[x]);
 const azar=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>(x%36).toString(36)).join('');
@@ -258,12 +292,15 @@ function clean(o){
     excl:Array.isArray(o.excl)?[...new Set(o.excl.map(Number).filter(Number.isInteger))].sort((a,b)=>a-b):[...DEF.excl],
     per:Math.min(1000,Math.max(1,num(o.per)||1)),
     rep:!!o.rep,
+    nombre:String(o.nombre??'').slice(0,80),
     sorteo:typeof o.sorteo==='string'&&o.sorteo?o.sorteo:nuevoSorteo(),
     draws:conId(Array.isArray(o.draws)?o.draws.filter(d=>d&&Number.isInteger(+d.v)).map(d=>({v:+d.v,t:+d.t||Date.now(),r:+d.r||1,id:d.id})):[]),
     lang:o.lang==='eu'?'eu':'es'
   };
 }
 const guarda=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let abierto=false,todos=false,hAb=false,histo=null,hEst='';
+const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const lee=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
 function save(){guarda(K,S);anota()}
 
@@ -273,10 +310,12 @@ function save(){guarda(K,S);anota()}
 let nube=null,cola=[],visto=null,est='off',enviando=false,reloj=0,fallos=0,ultima=0,nubeT=0,malas=0,seguro=false;
 const copia=o=>JSON.parse(JSON.stringify(o));
 function tramos(a){const r=[];for(let i=0;i<a.length;){let j=i;while(a[j+1]===a[j]+1)j++;if(j-i>1)r.push(a[i]+'-'+a[j]);else for(let k=i;k<=j;k++)r.push(a[k]);i=j+1}return r.join(', ')}
-const ajustes=s=>({sorteo:s.sorteo,min:s.min,max:s.max,excl:tramos(s.excl),per:s.per,rep:s.rep});
+// Igual que nombreLimpio() del script
+const nomL=x=>String(x??'').replace(/[\u0000-\u001f]/g,' ').replace(/^[\s=+\-@']+/,'').slice(0,80).trim();
+const ajustes=s=>({sorteo:s.sorteo,nombre:nomL(s.nombre),min:s.min,max:s.max,excl:tramos(s.excl),per:s.per,rep:s.rep});
 function tiradas(s){const m=new Map();s.draws.forEach(d=>{if(!m.has(d.id))m.set(d.id,{id:d.id,t:d.t,nums:[]});m.get(d.id).nums.push(d.v)});return m}
 const opTirada=(s,x)=>({...ajustes(s),op:'tirada',id:x.id,t:x.t,nums:x.nums});
-function opAjustes(){cola=cola.filter(o=>o.op!=='ajustes');cola.push({...ajustes(S),op:'ajustes',id:nuevoId(),t:Math.max(Date.now(),nubeT+1)})}
+function opAjustes(){cola=cola.filter(o=>o.op!=='ajustes'||o.sorteo!==S.sorteo);cola.push({...ajustes(S),op:'ajustes',id:nuevoId(),t:Math.max(Date.now(),nubeT+1)})}
 function anota(){
   if(!visto)return;
   if(!nube){visto=copia(S);return}
@@ -285,7 +324,7 @@ function anota(){
   if(visto.sorteo===S.sorteo)a.forEach((x,id)=>{if(!b.has(id)){cola.push({op:'anular',id:nuevoId(),ref:id});cambio=true}});
   b.forEach((x,id)=>{if(!a.has(id)){cola.push(opTirada(S,x));cambio=true}});
   const v=copia(S);
-  if(!ok)Object.assign(v,{min:visto.min,max:visto.max,excl:visto.excl,per:visto.per,rep:visto.rep});
+  if(!ok)Object.assign(v,{sorteo:visto.sorteo,nombre:visto.nombre,min:visto.min,max:visto.max,excl:visto.excl,per:visto.per,rep:visto.rep});
   else if(JSON.stringify(ajustes(visto))!==JSON.stringify(ajustes(S))){opAjustes();cambio=true}
   visto=v;
   if(cambio){guarda(KC,cola);seguro=false;if(!enviando&&est!=='clave')programa(n0?300:600);pintaNube()}
@@ -307,6 +346,7 @@ async function enviar(){
     fallos=0;ultima=Date.now();est='ok';
     if(j.usuario&&j.usuario!==n.usuario){n.usuario=j.usuario;guarda(KN,n)}
     if(j.estado)nubeT=j.estado.t||0;
+    if(hAb&&lote.length||!histo&&hAb)pideHist();
     if(!cola.length&&!(j.malas||[]).length)adopta(j.estado);
     if(cola.length)pausa=300;
   }catch(e){
@@ -327,16 +367,50 @@ function adopta(e){
   const N=clean({...e,lang:S.lang,excl:parse(e.excl||'').nums,draws:e.tiradas.flatMap((x,i)=>x.nums.map(v=>({v,t:x.t,r:i+1,id:x.id})))});
   const f=s=>JSON.stringify([ajustes(s),[...tiradas(s).values()].map(x=>[x.id,x.nums])]);
   if(f(N)===f(S))return;
-  S=N;visto=copia(S);undoStack=[];fill();render();showLast();
+  if(N.sorteo!==S.sorteo)archiva();
+  S=N;visto=copia(S);undoStack=[];fill();render();showLast();pintaHist();
+}
+/* ---- Historial ----
+   Con Drive: lo que diga la hoja, más lo de este dispositivo que aún no haya subido. Sin Drive: lo de este dispositivo. */
+const archivo=()=>{const a=lee(KH);return Array.isArray(a)?a.map(clean):[]};
+function archiva(){if(S.draws.length)guarda(KH,[copia(S),...archivo().filter(x=>x.sorteo!==S.sorteo)].slice(0,50))}
+async function pideHist(){
+  if(!hAb)return;
+  if(!nube||EN_CLAUDE||est==='clave'){hEst='';return pintaHist()}
+  const n=nube;hEst='load';pintaHist();
+  const ac=new AbortController(),lim=setTimeout(()=>ac.abort(),45000);
+  try{
+    const res=await fetch(n.url,{method:'POST',body:JSON.stringify({clave:n.clave,accion:'historial'}),signal:ac.signal});
+    const j=JSON.parse(await res.text());
+    if(!j.ok)throw new Error(j.error);
+    if(nube===n){histo=j.historial;hEst='ok'}
+  }catch(e){if(nube===n)hEst='err'}
+  clearTimeout(lim);pintaHist();
+}
+function pintaHist(){
+  if(!hAb)return;
+  const L=t('loc'),dia=ms=>new Date(ms).toLocaleDateString(L,{day:'numeric',month:'long',year:'numeric'});
+  const loc=archivo().map(s=>({sorteo:s.sorteo,nombre:nomL(s.nombre),min:s.min,max:s.max,excl:tramos(s.excl),tiradas:[...tiradas(s).values()]}));
+  const D=histo||[],ya=new Set(D.map(x=>x.sorteo)),fin=x=>Math.max(...x.tiradas.map(y=>y.t));
+  const l=[...D,...loc.filter(x=>!ya.has(x.sorteo))].filter(x=>x.sorteo!==S.sorteo&&x.tiradas.length).sort((a,b)=>fin(b)-fin(a));
+  const ab=new Set([...$('hs').querySelectorAll('details[open]')].map(e=>e.dataset.s));
+  const m=hEst==='err'?t('hErr'):hEst==='load'&&!histo?t('hLoad'):!l.length?t('hNone'):!nube&&!EN_CLAUDE?t('hLocal'):'';
+  $('hSt').textContent=m;$('hSt').hidden=!m;
+  $('hs').innerHTML=l.map(x=>{
+    const f=fin(x),ok=x.tiradas.filter(y=>!y.estado||y.estado==='Válida').length,nm=nomL(x.nombre);
+    return `<li><details data-s="${esc(x.sorteo)}"${ab.has(x.sorteo)?' open':''}><summary><b>${esc(nm||t('hNo',{d:dia(f)}))}</b><small>${nm?esc(dia(f))+' · ':''}${ok===1?t('hTir1'):t('hTir',{n:ok})}</small></summary><div class="in"><p>${t('hRange',{a:esc(x.min),b:esc(x.max)})}. ${t('copyEx')}: ${esc(x.excl||t('copyNone'))}</p><ul>${x.tiradas.map(y=>{const nula=y.estado&&y.estado!=='Válida';return `<li${nula?' class="nula"':''}><b>${y.nums.map(esc).join(', ')}</b><small>${esc([tm(y.t),y.usuario,nula?y.estado:''].filter(Boolean).join(' · '))}</small></li>`}).join('')}</ul></div></details></li>`}).join('');
+}
+function pliega(){
+  for(const[b,c,a]of[['bT','bB',abierto],['hT','hB',hAb]]){$(b).setAttribute('aria-expanded',String(a));$(b).querySelector('em').textContent=t(a?'close':'open');$(c).hidden=!a}
 }
 function conecta(url,clave){
   nube={url,clave};guarda(KN,nube);malas=fallos=nubeT=0;
-  if(est!=='clave'||!cola.length)cola=[...tiradas(S).values()].map(x=>opTirada(S,x));
+  if(est!=='clave'||!cola.length)cola=[...archivo().reverse(),S].flatMap(s=>[...tiradas(s).values()].map(x=>opTirada(s,x)));
   guarda(KC,cola);est='sync';visto=copia(S);enviar();pintaNube();
 }
 function desconecta(){
   if(cola.length&&!seguro){seguro=true;return pintaNube()}
-  clearTimeout(reloj);nube=null;cola=[];seguro=false;est='off';guarda(KN,null);guarda(KC,null);pintaNube();
+  clearTimeout(reloj);nube=null;cola=[];seguro=false;histo=null;est='off';guarda(KN,null);guarda(KC,null);pintaNube();pideHist();
 }
 function pintaNube(){
   const n=cola.length,e=!nube?'off':est==='clave'?'clave':enviando?'sync':est==='err'||est==='inst'?'err':n?'pend':est;
@@ -396,26 +470,29 @@ function msg(s,bad){const m=$('msg');m.textContent=s;m.classList.toggle('bad',!!
 function applyLang(){
   document.documentElement.lang=S.lang;
   document.querySelectorAll('[data-i]').forEach(e=>{e.textContent=t(e.dataset.i)});
-  $('exIn').placeholder=t('exPh');$('exIn').setAttribute('aria-label',t('exLbl'));
+  $('exIn').placeholder=t('exPh');$('nom').placeholder=t('namePh');$('exIn').setAttribute('aria-label',t('exLbl'));
   $('fs').textContent=t(proj?'exitFull':'full');
   document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===S.lang)));
 }
-function fill(){$('min').value=S.min??'';$('max').value=S.max??'';$('per').value=S.per;$('rep').checked=S.rep}
+function fill(){if($('nom').value!==S.nombre)$('nom').value=S.nombre;$('min').value=S.min??'';$('max').value=S.max??'';$('per').value=S.per;$('rep').checked=S.rep}
 
+const dentro=v=>parse(v).nums.some(inRange);
 function render(){
   const I=info(),P=I.p||[];
   $('err').textContent=I.e||'';
   $('pn').textContent=P.length;
   $('pd').textContent=I.p?t('of',{t:I.size,x:I.x,d:S.draws.length}):'';
-  const ex=S.excl;
+  const ex=S.excl,tr=ex.length?tramos(ex).split(', '):[],nm=nomL(S.nombre);
+  $('stN').textContent=nm;$('stN').hidden=!nm;pliega();
   $('exN').textContent=ex.length?`(${ex.length})`:'';
   $('chips').innerHTML=ex.length
-    ?ex.slice(0,300).map(v=>`<button type="button" class="chip${inRange(v)?'':' off'}" data-v="${v}" aria-label="${t('rm')} ${v}"${inRange(v)?'':` title="${t('out')}"`}>${v}<span aria-hidden="true">×</span></button>`).join('')+(ex.length>300?`<span class="none">+${ex.length-300}</span>`:'')
+    ?tr.slice(0,40).map(v=>`<button type="button" class="chip${dentro(v)?'':' off'}" data-v="${v}" aria-label="${t('rm')} ${v}"${dentro(v)?'':` title="${t('out')}"`}>${v}<span aria-hidden="true">×</span></button>`).join('')+(tr.length>40?`<span class="none">+${tr.length-40}</span>`:'')
     :`<p class="none">${t('noEx')}</p>`;
   $('exClr').hidden=!ex.length;
   const lastR=S.draws.length?S.draws[S.draws.length-1].r:null;
   const exS=new Set(ex),dr=new Set(S.draws.map(d=>d.v)),last=new Set(S.draws.filter(d=>d.r===lastR).map(d=>d.v));
-  if(I.p&&I.size<=1000){
+  if(!abierto){$('board').innerHTML='';$('big').hidden=true}
+  else if(I.p&&I.size<=1000){
     let h='';
     for(let i=S.min;i<=S.max;i++){const x=exS.has(i);h+=`<button type="button" data-v="${i}" class="${x?'x':dr.has(i)?'d':''}${last.has(i)?' last':''}" aria-pressed="${x}">${i}</button>`}
     $('board').innerHTML=h;$('big').hidden=true;
@@ -424,7 +501,9 @@ function render(){
     $('big').hidden=!I.p;
     if(I.p)$('big').textContent=t('big',{n:I.size});
   }
-  $('hl').innerHTML=S.draws.map((d,i)=>`<li class="${d.r===lastR?'new':''}"><span class="o">${i+1}${t('ord')}</span><b>${d.v}</b><small>${tm(d.t)}</small></li>`).join('');
+  const VER=24,nd=S.draws.length;
+  $('resAll').hidden=nd<=VER;$('resAll').textContent=todos?t('seeLess'):t('seeAll',{n:nd});
+  $('hl').innerHTML=S.draws.map((d,i)=>`<li class="${d.r===lastR?'new':''}"${!todos&&i<nd-VER?' hidden':''}><span class="o">${i+1}${t('ord')}</span><b>${d.v}</b><small>${tm(d.t)}</small></li>`).join('');
   $('noRes').hidden=!!S.draws.length;
   if(!busy){
     const g=$('go');
@@ -490,20 +569,25 @@ function start(d){
   ['min','max'].forEach(id=>$(id).addEventListener('input',e=>{S[id]=num(e.target.value.trim());render()}));
   $('per').addEventListener('input',e=>{const v=num(e.target.value);S.per=Math.min(1000,v>=1?v:1);render()});
   $('rep').addEventListener('change',e=>{S.rep=e.target.checked;render()});
+  $('nom').addEventListener('input',e=>{S.nombre=e.target.value;render()});
+  $('bT').addEventListener('click',()=>{abierto=!abierto;render();if(!abierto)$('tablero').scrollIntoView({block:'nearest'})});
+  $('toB').addEventListener('click',()=>{abierto=true;render();$('tablero').scrollIntoView({behavior:'smooth'})});
+  $('hT').addEventListener('click',()=>{hAb=!hAb;pliega();if(hAb)pideHist();else $('histo').scrollIntoView({block:'nearest'})});
+  $('resAll').addEventListener('click',()=>{todos=!todos;render()});
   $('exAdd').addEventListener('click',addEx);
   $('exIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addEx()}});
-  $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||busy)return;push();S.excl=S.excl.filter(v=>v!==+b.dataset.v);render()});
+  $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||busy)return;push();const q=new Set(parse(b.dataset.v).nums);S.excl=S.excl.filter(v=>!q.has(v));render()});
   $('exClr').addEventListener('click',()=>{if(busy)return;push();S.excl=[];render()});
   $('board').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busy)return;const v=+b.dataset.v;push();S.excl=S.excl.includes(v)?S.excl.filter(x=>x!==v):[...S.excl,v].sort((a,c)=>a-c);render()});
-  $('undo').addEventListener('click',()=>{if(busy||!undoStack.length)return;const lang=S.lang;S=clean(JSON.parse(undoStack.pop()));S.lang=lang;fill();render();showLast();msg(t('undone'))});
-  $('reset').addEventListener('click',()=>{if(busy||!S.draws.length)return;push();S.draws=[];S.sorteo=nuevoSorteo();render();showLast();msg(t('cleared'))});
+  $('undo').addEventListener('click',()=>{if(busy||!undoStack.length)return;const lang=S.lang;S=clean(JSON.parse(undoStack.pop()));S.lang=lang;guarda(KH,archivo().filter(x=>x.sorteo!==S.sorteo));fill();render();showLast();pintaHist();msg(t('undone'))});
+  $('reset').addEventListener('click',()=>{if(busy||!S.draws.length)return;push();archiva();S.draws=[];S.sorteo=nuevoSorteo();S.nombre='';todos=false;fill();render();pintaHist();showLast();msg(t('cleared'))});
   $('copy').addEventListener('click',async()=>{
     const last=S.draws[S.draws.length-1];if(!last)return;
     const dt=new Date(last.t),L=t('loc');
-    const txt=[`${t('copyHead')} · ${dt.toLocaleDateString(L)} ${tm(last.t)}`,`${t('copyRange')}: ${S.min}–${S.max}`,`${t('copyEx')}: ${S.excl.length?S.excl.join(', '):t('copyNone')}`,`${t('copyRes')}: ${S.draws.map((x,i)=>`${i+1}${t('ord')} ${x.v}`).join(' · ')}`].join('\n');
+    const nm=nomL(S.nombre),txt=[`${t('copyHead')}${nm?' · '+nm:''} · ${dt.toLocaleDateString(L)} ${tm(last.t)}`,`${t('copyRange')}: ${S.min}–${S.max}`,`${t('copyEx')}: ${S.excl.length?S.excl.join(', '):t('copyNone')}`,`${t('copyRes')}: ${S.draws.map((x,i)=>`${i+1}${t('ord')} ${x.v}`).join(' · ')}`].join('\n');
     try{await navigator.clipboard.writeText(txt);msg(t('copied'))}catch(err){msg(t('noCopy'),1)}
   });
-  document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{S.lang=b.dataset.lang;applyLang();render();showLast();pintaNube()}));
+  document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{S.lang=b.dataset.lang;applyLang();render();showLast();pintaNube();pintaHist()}));
   $('nb').addEventListener('click',()=>$('nube').scrollIntoView({behavior:'smooth'}));
   $('nForm').addEventListener('submit',e=>{
     e.preventDefault();

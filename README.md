@@ -8,7 +8,8 @@ https://bidasoakoekt.github.io/sorteo/
 - Números excluidos del sorteo, escritos a mano (`5, 12, 20-25`) o tocándolos en el tablero.
 - Uno o varios números por tirada; por defecto un número ya sorteado no vuelve a salir.
 - Azar con el generador criptográfico del navegador (`crypto.getRandomValues`), sin sesgo.
-- Historial con hora, deshacer, copiar resultados y pantalla completa.
+- Nombre para cada sorteo e historial de sorteos anteriores.
+- Resultados con hora, deshacer, copiar y pantalla completa.
 - Castellano y euskera.
 
 ## Guardado en Drive
