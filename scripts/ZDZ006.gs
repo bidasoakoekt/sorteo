@@ -6,6 +6,10 @@
  *     ZDZ006. Sorteo - Base de datos   (hojas "Tiradas", "Sorteos" y "Ajustes")
  * "Sorteos" tiene el nombre de cada sorteo: si lo cambias ahí, cambia también en la app.
  *
+ * Los números los saca este script, no el dispositivo: si dos personas sortean a la vez, atiende primero a una
+ * y después a la otra, así que nunca sale dos veces el mismo. Las tiradas solo se añaden: no hay forma de borrarlas
+ * desde la app, y las hojas quedan protegidas para que nadie más que la cuenta de EKT pueda cambiarlas a mano.
+ *
  * Aquí NO hay ninguna clave escrita. Cada usuario tiene la suya en la hoja de Drive
  * "EKT. Usuarios y claves de las aplicaciones" (columnas Nombre, Clave, Activo, Apps), común a todas las apps.
  * Por eso este archivo puede estar en un repositorio público. Esa hoja no se comparte con nadie.
@@ -29,8 +33,8 @@ const APP = 'ZDZ006';
 const USUARIOS = 'EKT. Usuarios y claves de las aplicaciones';
 const CARPETA = 'ZDZ006. Sorteo';
 const LIBRO = 'ZDZ006. Sorteo - Base de datos';
-const CAB = ['Id', 'Fecha y hora', 'Sorteo', 'Nombre del sorteo', 'Números', 'Mínimo', 'Máximo', 'Excluidos', 'Permite repetir', 'Estado', 'Usuario'];
-const COL_NOMBRE = 4, COL_ESTADO = 10;
+const CAB = ['Id', 'Fecha y hora', 'Sorteo', 'Nombre del sorteo', 'Números', 'Mínimo', 'Máximo', 'Excluidos', 'Permite repetir', 'Observaciones', 'Usuario'];
+const COL_NOMBRE = 4;
 const CAB_S = ['Sorteo', 'Nombre', 'Creado', 'Último cambio'];
 // Formato de cada columna. Sin '@' (texto), Sheets convertiría "5-12" en una fecha y "12,45" en un decimal.
 const FMT = ['@', 'dd/mm/yyyy hh:mm:ss', '@', '@', '@', '0', '0', '@', '@', '@', '@'];
@@ -42,7 +46,9 @@ function instalar() {
   PropertiesService.getScriptProperties().setProperty('USUARIOS_ID', u.getId());
   crearClaves();
   console.log('Usuarios: ' + u.getUrl());
-  console.log('Base de datos: ' + libro().getUrl());
+  const ss = libro();
+  ss.getSheets().forEach(protege);
+  console.log('Base de datos: ' + ss.getUrl());
   console.log('Pueden entrar en ' + APP + ': ' + (usuarios().filter(x => x.activo && x.entra).map(x => x.nombre).join(', ') || 'nadie'));
 }
 
@@ -113,15 +119,20 @@ function doPost(e) {
     catch (x) { return salida({ ok: false, error: String(x && x.message || x) }); }
   }
 
+  const ops = Array.isArray(b.ops) ? b.ops.slice(0, 100) : [];
+  if (!ops.length && !b.sortear) { // solo mirar cómo está el sorteo: no hace falta esperar turno
+    try { return salida({ ok: true, usuario: usuario, hechas: [], malas: [], estado: estado(libro()) }); }
+    catch (x) { return salida({ ok: false, error: String(x && x.message || x) }); }
+  }
+  // Turno: mientras se atiende a una persona, las demás esperan aquí
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return salida({ ok: false, error: 'ocupado' });
   try {
-    const ss = libro(), hechas = [], malas = [];
-    const ops = Array.isArray(b.ops) ? b.ops.slice(0, 100) : [];
-    const ids = ops.length ? idsGuardados(ss) : null;
+    const ss = libro(), hechas = [], malas = [], ids = idsGuardados(ss);
     ops.forEach(o => (aplicar(ss, o, ids, usuario) ? hechas : malas).push(o && o.id));
+    const fallo = b.sortear ? sortear(ss, b.sortear, ids, usuario) : '';
     SpreadsheetApp.flush();
-    return salida({ ok: true, usuario: usuario, hechas: hechas, malas: malas, estado: estado(ss) });
+    return salida({ ok: true, usuario: usuario, hechas: hechas, malas: malas, fallo: fallo, estado: estado(ss) });
   } catch (x) {
     return salida({ ok: false, error: String(x && x.message || x) });
   } finally {
@@ -129,29 +140,53 @@ function doPost(e) {
   }
 }
 
+// ---------- Sorteo ----------
+// Devuelve '' si la tirada queda hecha, o el motivo por el que no se hace.
+// Si la app repite la petición porque no le llegó la respuesta, el id ya está guardado y no se vuelve a sortear.
+function sortear(ss, o, ids, usuario) {
+  if (!esId(o.id)) return 'datos';
+  if (ids[o.id]) return '';
+  const nombre = nombreLimpio(o.nombre), e = estado(ss);
+  if (!nombre) return 'sin_nombre';
+  // La persona tiene que estar viendo el mismo sorteo, con el mismo rango y los mismos excluidos, que hay en Drive
+  if (!e || e.nombre !== nombre || !['sorteo', 'min', 'max', 'excl', 'per', 'rep'].every(k => e[k] === o[k])) return 'cambiado';
+  if (e.min > e.max || e.max - e.min >= 100000 || e.per < 1 || e.per > 1000) return 'datos';
+  const fuera = Object.create(null), bolsa = [];
+  tramos(e.excl).forEach(x => { for (let i = Math.max(x[0], e.min); i <= Math.min(x[1], e.max); i++) fuera[i] = 1; });
+  if (!e.rep) e.tiradas.forEach(x => x.nums.forEach(n => { fuera[n] = 1; }));
+  for (let i = e.min; i <= e.max; i++) if (!fuera[i]) bolsa.push(i);
+  if (bolsa.length < e.per) return 'pocos';
+  const azar = generador(), nums = [];
+  for (let i = 0; i < e.per; i++) {
+    const j = i + azar(bolsa.length - i), v = bolsa[j];
+    bolsa[j] = bolsa[i]; bolsa[i] = v; nums.push(v);
+  }
+  escribeTirada(ss, ids, Object.assign({}, o, { nums: nums, nombre: nombre }), Date.now(), '', usuario);
+  return '';
+}
+// Números al azar de 0 a n-1, todos con la misma probabilidad, a partir del generador seguro de Google (UUID)
+function generador() {
+  let trozos = [];
+  const saca = () => {
+    if (!trozos.length) { const h = Utilities.getUuid().replace(/-/g, ''); trozos = [h.substr(0, 7), h.substr(17, 7), h.substr(24, 7)]; }
+    return parseInt(trozos.pop(), 16);
+  };
+  return n => { const lim = Math.floor(268435456 / n) * n; let x; do x = saca(); while (x >= lim); return x % n; };
+}
+
 // ---------- Escritura ----------
 // Cada operación trae un id único: si la app la repite porque no le llegó la respuesta, no se duplica.
 function aplicar(ss, o, ids, usuario) {
   if (!o || !esId(o.id)) return false;
-  const h = ss.getSheetByName('Tiradas');
-  if (o.op === 'anular') {
-    const fila = ids[o.ref];
-    if (fila) {
-      const c = h.getRange(fila, COL_ESTADO);
-      if (c.getValue() === 'Válida') c.setValue('Anulada por ' + usuario);
-    }
-    return true;
-  }
   if (!esId(o.sorteo) || !entero(o.min) || !entero(o.max) || !esLista(o.excl)) return false;
   const t = Math.min(Number(o.t) || Date.now(), Date.now()), nombre = nombreLimpio(o.nombre);
-  if (o.op === 'tirada') {
+  if (o.op === 'tirada') { // hecha en un dispositivo cuando no estaba conectado a Drive
     if (ids[o.id]) return true;
     if (!Array.isArray(o.nums) || !o.nums.length || o.nums.length > 1000 || !o.nums.every(entero)) return false;
-    const fila = h.getLastRow() + 1;
-    if (fila > h.getMaxRows()) h.insertRowsAfter(h.getMaxRows(), 200);
-    h.getRange(fila, 1, 1, CAB.length).setNumberFormats([FMT])
-      .setValues([[o.id, new Date(t), o.sorteo, apuntaSorteo(ss, o.sorteo, nombre, t, false), o.nums.join(', '), o.min, o.max, o.excl, o.rep ? 'Sí' : 'No', 'Válida', usuario]]);
-    ids[o.id] = fila;
+    const ya = Object.create(null);
+    if (!o.rep) filas(ss.getSheetByName('Tiradas'), 5).forEach(f => { if (f[2] === o.sorteo) listaNums(f[4]).forEach(n => { ya[n] = 1; }); });
+    const rep = o.nums.filter(n => ya[n]);
+    escribeTirada(ss, ids, Object.assign({}, o, { nombre: nombre }), t, 'Hecha sin conexión a Drive' + (rep.length ? '. Ya habían salido: ' + rep.join(', ') : ''), usuario);
     return true;
   }
   if (o.op === 'ajustes') {
@@ -167,6 +202,14 @@ function aplicar(ss, o, ids, usuario) {
   return false;
 }
 
+function escribeTirada(ss, ids, o, t, nota, usuario) {
+  const h = ss.getSheetByName('Tiradas'), fila = h.getLastRow() + 1;
+  if (fila > h.getMaxRows()) h.insertRowsAfter(h.getMaxRows(), 200);
+  h.getRange(fila, 1, 1, CAB.length).setNumberFormats([FMT])
+    .setValues([[o.id, new Date(t), o.sorteo, apuntaSorteo(ss, o.sorteo, o.nombre, t, false), o.nums.join(', '), o.min, o.max, o.excl, o.rep ? 'Sí' : 'No', nota, usuario]]);
+  ids[o.id] = fila;
+}
+
 // Hoja "Sorteos": una fila por sorteo. Devuelve el nombre que vale.
 function apuntaSorteo(ss, id, nombre, t, renombrar) {
   const h = ss.getSheetByName('Sorteos'), v = filas(h, CAB_S.length), i = v.findIndex(f => f[0] === id);
@@ -178,7 +221,7 @@ function apuntaSorteo(ss, id, nombre, t, renombrar) {
     return nombre;
   }
   const antes = String(v[i][1]);
-  if (!renombrar || nombre === antes || t + 1000 < new Date(v[i][3]).getTime()) return antes;
+  if (!renombrar || !nombre || nombre === antes || t + 1000 < new Date(v[i][3]).getTime()) return antes;
   h.getRange(i + 2, 2).setValue(nombre);
   h.getRange(i + 2, 4).setValue(new Date(t));
   const tir = ss.getSheetByName('Tiradas'), w = filas(tir, COL_NOMBRE);
@@ -196,15 +239,15 @@ function nombres(ss) {
   filas(ss.getSheetByName('Sorteos'), 2).forEach(f => { m[f[0]] = nombreLimpio(f[1]); });
   return m;
 }
-// Los 100 sorteos más recientes, con sus tiradas (también las anuladas)
+// Todos los sorteos, del más reciente al más antiguo, con sus tiradas
 function historial(ss) {
   const nom = nombres(ss), m = Object.create(null);
   filas(ss.getSheetByName('Tiradas'), CAB.length).forEach(f => {
     const x = m[f[2]] = m[f[2]] || { sorteo: f[2], nombre: nom[f[2]] || '', tiradas: [], ult: 0 }, t = new Date(f[1]).getTime();
     Object.assign(x, { min: Number(f[5]), max: Number(f[6]), excl: String(f[7]), ult: Math.max(x.ult, t) });
-    x.tiradas.push({ id: f[0], t: t, nums: listaNums(f[4]), estado: String(f[COL_ESTADO - 1]), usuario: String(f[10]) });
+    x.tiradas.push({ id: f[0], t: t, nums: listaNums(f[4]), nota: String(f[9]), usuario: String(f[10]) });
   });
-  return Object.keys(m).map(k => m[k]).sort((a, b) => b.ult - a.ult).slice(0, 100);
+  return Object.keys(m).map(k => m[k]).sort((a, b) => b.ult - a.ult);
 }
 function idsGuardados(ss) {
   const h = ss.getSheetByName('Tiradas'), n = h.getLastRow() - 1, ids = Object.create(null);
@@ -223,12 +266,18 @@ function estado(ss) {
   if (!a) return null;
   return {
     sorteo: a.sorteo, nombre: nombres(ss)[a.sorteo] || '', min: Number(a.min), max: Number(a.max), excl: a.excl, per: Number(a.per), rep: a.rep === 'Sí', t: Number(a.t),
-    tiradas: filas(ss.getSheetByName('Tiradas'), CAB.length).filter(f => f[2] === a.sorteo && f[COL_ESTADO - 1] === 'Válida')
-      .map(f => ({ id: f[0], t: new Date(f[1]).getTime(), nums: listaNums(f[4]) }))
+    tiradas: filas(ss.getSheetByName('Tiradas'), CAB.length).filter(f => f[2] === a.sorteo)
+      .map(f => ({ id: f[0], t: new Date(f[1]).getTime(), nums: listaNums(f[4]), usuario: String(f[10]) }))
   };
 }
 
 // ---------- Carpeta y hoja ----------
+// Quien tenga acceso a la carpeta puede ver la hoja, pero solo la cuenta de EKT (y este script) puede cambiarla
+function protege(h) {
+  h.getProtections(SpreadsheetApp.ProtectionType.SHEET).forEach(p => p.remove());
+  const p = h.protect().setDescription('Solo escribe la app de sorteo');
+  p.removeEditors(p.getEditors());
+}
 function libro() {
   const p = PropertiesService.getScriptProperties(), id = p.getProperty('LIBRO_ID');
   if (id) return SpreadsheetApp.openById(id); // si falla, que falle: mejor avisar que crear otra vacía
@@ -255,6 +304,7 @@ function libro() {
 
 // ---------- Utilidades ----------
 function limpia(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function tramos(s) { return s ? s.split(', ').map(x => { const m = x.match(/^(-?\d+)(?:-(-?\d+))?$/); return [Number(m[1]), Number(m[2] === undefined ? m[1] : m[2])]; }) : []; }
 function listaNums(s) { return String(s).split(',').map(Number); }
 // Una línea, 80 letras como mucho, y sin "=" ni similares delante para que Sheets no lo tome por una fórmula
 function nombreLimpio(s) { return String(s == null ? '' : s).replace(/[\u0000-\u001f]/g, ' ').replace(/^[\s=+\-@']+/, '').slice(0, 80).trim(); }
